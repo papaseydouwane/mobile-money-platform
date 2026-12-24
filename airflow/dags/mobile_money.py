@@ -101,7 +101,7 @@ with DAG(
     check_silver = databricks_step("load_lakehouse", "check_silver", **NO_RETRY)
     dbt_build = project_command(
         "dbt_build",
-        f"{DBT} build --target airflow",
+        f"{DBT} build --target service",
         {
             "DBT_PROJECT_DIR": f"{PROJECT}/dbt",
             "DBT_PROFILES_DIR": f"{PROJECT}/dbt",

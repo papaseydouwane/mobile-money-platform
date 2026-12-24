@@ -1,4 +1,5 @@
-# Aucun secret ici. `dev` se connecte par OAuth dans le navigateur, `airflow` avec un compte technique.
+# Aucun secret ici. `dev` se connecte par OAuth dans le navigateur, `service` avec un compte
+# technique, pour Airflow et la CI.
 mobile_money:
   target: dev
   outputs:
@@ -10,7 +11,7 @@ mobile_money:
       catalog: "{{ env_var('DBT_DATABRICKS_CATALOG', 'workspace') }}"
       schema: gold
       threads: 4
-    airflow:
+    service:
       type: databricks
       auth_type: oauth
       client_id: "{{ env_var('DBT_DATABRICKS_CLIENT_ID', '') }}"
