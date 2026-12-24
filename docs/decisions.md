@@ -34,3 +34,11 @@ Une entrée par choix structurant, à rédiger avec tes propres mots.
 - Pourquoi des lignes « inconnu » et « sans objet » plutôt que des clés nulles ?
 - Pourquoi ne pas copier les noms et téléphones en gold, même masqués ?
 - Pourquoi seule la table de faits est-elle incrémentale ?
+
+## Lot 4 : questions à traiter
+
+- Pourquoi contrôler entre les couches plutôt qu'à la fin ?
+- Qu'est-ce qui mérite un arrêt, et qu'est-ce qui mérite un simple avertissement ?
+- Pourquoi un masque en silver, mais pas en bronze ?
+- Pourquoi une table d'habilitations plutôt qu'un groupe, et que ferait-on en entreprise ?
+- Pourquoi séparer le droit de lire une table et celui de lire en clair ?
