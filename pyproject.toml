@@ -9,6 +9,8 @@ dependencies = [
     "faker>=33",
     "numpy>=2",
     "pyarrow>=18",
+    # PyArrow en a besoin sur les systèmes sans base de fuseaux horaires.
+    "tzdata>=2025.1",
 ]
 
 [project.scripts]
