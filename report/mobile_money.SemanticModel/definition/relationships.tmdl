@@ -1,0 +1,11 @@
+relationship calendar
+	fromColumn: transactions.transaction_date
+	toColumn: calendar.date_day
+
+relationship customers
+	fromColumn: transactions.customer_id
+	toColumn: customers.customer_id
+
+relationship agents
+	fromColumn: transactions.agent_key
+	toColumn: agents.agent_key

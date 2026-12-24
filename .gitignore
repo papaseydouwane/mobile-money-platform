@@ -27,3 +27,6 @@ dist/
 /dbt/logs/
 /dbt/.user.yml
 /logs/
+
+# Power BI : copie locale des données et réglages personnels
+/report/**/.pbi/
