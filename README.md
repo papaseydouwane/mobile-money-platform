@@ -280,6 +280,12 @@ Chaque pull request vers `main` lance trois vérifications, toutes obligatoires 
 | Tests du DAG | dans la même image Airflow qu'en local |
 | dbt build | reconstruit et teste gold depuis silver, puis rejoue la table de faits |
 
+Exemple avec [une erreur volontaire](https://github.com/papaseydouwane/mobile-money-platform/pull/2) :
+l'agrégat comptait aussi les montants des opérations échouées. Le test dbt `totals_reconcile` l'a
+détectée et la fusion a été refusée.
+
+![CI en échec : les tests Python et du DAG réussissent, dbt build échoue](docs/images/ci_blocked.png)
+
 `dbt build` utilise le compte `mm-ci`, qui lit silver masqué et n'écrit que dans le catalogue
 `mobile_money_ci`. Pour le créer, ou renouveler son secret tous les 90 jours :
 
