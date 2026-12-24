@@ -17,19 +17,35 @@ from mobile_money.lakehouse.warehouse import query, warehouse_id
 
 READ = ("USE SCHEMA", "SELECT")
 WRITE = (*READ, "MODIFY")
-MANAGED_SCHEMAS = ("bronze", "silver", "gold")
 
 ROLES = {
     "none": {},
     "analyst": {"gold": READ},
     "pii_reader": {"silver": READ, "gold": READ},
     "data_engineer": {"bronze": WRITE, "silver": WRITE, "gold": WRITE},
+    # Compte d'Airflow : dépose les fichiers et construit gold. Bronze et silver sont écrits par les
+    # jobs, qu'il peut seulement lancer. Il ne lit donc jamais un nom en clair.
+    "orchestrator": {
+        "landing": ("USE SCHEMA", "READ VOLUME", "WRITE VOLUME"),
+        "silver": READ,
+        "gold": (*WRITE, "CREATE TABLE", "APPLY TAG"),
+    },
 }
+HUMAN_ROLES = ("none", "analyst", "pii_reader", "data_engineer")
 # Lire en clair est une habilitation distincte du droit de lire la table.
 CLEAR_TEXT_ROLES = ("pii_reader",)
 
 TEST_IDENTITY = "mm-role-test"
 SECRET_LIFETIME = timedelta(hours=1)
+
+
+def _privileges_by_schema() -> dict[str, list[str]]:
+    """Tous les droits qu'un rôle peut donner, pour pouvoir tous les retirer."""
+    grantable: dict[str, dict[str, None]] = {}
+    for schemas in ROLES.values():
+        for schema, privileges in schemas.items():
+            grantable.setdefault(schema, {}).update(dict.fromkeys(privileges))
+    return {schema: list(privileges) for schema, privileges in grantable.items()}
 
 
 def role_statements(catalog: str, principal: str, role: str) -> list[str]:
@@ -40,8 +56,8 @@ def role_statements(catalog: str, principal: str, role: str) -> list[str]:
     # Tout retirer d'abord : un compte ne garde aucun droit de son rôle précédent.
     statements = [f"DELETE FROM {readers} WHERE principal = {quote(principal)}"]
     statements += [
-        f"REVOKE {', '.join(WRITE)} ON SCHEMA `{catalog}`.`{schema}` FROM `{principal}`"
-        for schema in MANAGED_SCHEMAS
+        f"REVOKE {', '.join(privileges)} ON SCHEMA `{catalog}`.`{schema}` FROM `{principal}`"
+        for schema, privileges in _privileges_by_schema().items()
     ]
     if ROLES[role]:
         statements.append(f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{principal}`")
@@ -81,7 +97,7 @@ def demonstrate(client: WorkspaceClient, catalog: str) -> None:
             client_secret=secret.secret,
             auth_type="oauth-m2m",
         )
-        for role in ROLES:
+        for role in HUMAN_ROLES:
             assign(client, catalog, identity.application_id, role)
             print(f"\nRôle {role}")
             for label, statement in _probes(catalog).items():

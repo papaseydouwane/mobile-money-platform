@@ -42,3 +42,12 @@ Une entrée par choix structurant, à rédiger avec tes propres mots.
 - Pourquoi un masque en silver, mais pas en bronze ?
 - Pourquoi une table d'habilitations plutôt qu'un groupe, et que ferait-on en entreprise ?
 - Pourquoi séparer le droit de lire une table et celui de lire en clair ?
+
+## Lot 5 : questions à traiter
+
+- Pourquoi Airflow lance-t-il les traitements sans les exécuter lui-même ?
+- Pourquoi une tâche par étape plutôt qu'une seule tâche pour tout le job ?
+- Pourquoi relancer un chargement, mais jamais un contrôle ?
+- Pourquoi un compte technique, et quels droits lui a-t-on refusés ?
+- Pourquoi laisser un paramètre choisir le dossier du code était-il dangereux ?
+- Pourquoi un tirage pouvait-il différer entre Windows et Linux malgré la même graine ?
