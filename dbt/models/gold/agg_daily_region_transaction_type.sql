@@ -8,7 +8,7 @@ select
     count(*) as transaction_count,
     count_if(facts.status = 'success') as success_count,
     count_if(facts.status = 'failed') as failed_count,
-    coalesce(sum(facts.amount_xof) filter (where facts.status = 'success'), 0) as amount_xof,
+    coalesce(sum(facts.amount_xof), 0) as amount_xof,
     coalesce(sum(facts.fee_xof) filter (where facts.status = 'success'), 0) as fee_xof
 from {{ ref('fact_transaction') }} as facts
 left join {{ ref('dim_customer') }} as customers
