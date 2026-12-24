@@ -11,7 +11,7 @@ Toutes les données sont inventées : aucune ne provient d'un vrai client ou op�
 | 2 | Bronze et silver | Terminé |
 | 3 | Gold avec dbt | Terminé |
 | 4 | Qualité et gouvernance | Terminé |
-| 5 | Orchestration | À venir |
+| 5 | Orchestration | Terminé |
 | 6 | Restitution et CI | À venir |
 
 ## Démarrer
@@ -185,12 +185,57 @@ droit « Can use » sur le SQL warehouse.
   de le constater.
 - **La date de naissance n'est pas masquée en silver**, car gold en tire la tranche d'âge.
 
+## Orchestrer avec Airflow
+
+Un DAG rejoue toute la chaîne pour une période. Airflow ne traite aucune donnée : il lance les étapes,
+les surveille et les relance.
+
+```text
+generate → upload → setup → bronze → check_bronze → silver → check_silver → dbt_build → check_gold
+```
+
+Prérequis : Docker Desktop démarré, les jobs déployés et un premier `setup` réussi (voir
+« Charger le lakehouse »), et `.env` renseigné (voir « Construire la couche gold »).
+
+```shell
+uv run setup-airflow --profile mobile-money   # crée le compte mm-airflow et remplit .env
+docker compose up -d --build                  # démarre Airflow, environ 1 Go de mémoire
+docker compose down                           # l'arrête en gardant l'historique
+```
+
+Ouvrir <http://localhost:8088> avec l'utilisateur `admin` et le mot de passe
+`AIRFLOW_ADMIN_PASSWORD` de `.env`. Dans le DAG `mobile_money_pipeline`, cliquer sur **Trigger** : la
+période proposée est novembre 2026.
+
+| Étapes | Nouvelles tentatives | Raison |
+|---|---|---|
+| `upload`, `setup`, `bronze`, `silver` | 2, espacées | une coupure passagère se répare seule |
+| `check_*` | aucune | les mêmes données donnent le même verdict |
+| `generate` | aucune | calcul local et reproductible |
+| `dbt_build` | aucune | mêle construction et tests ; dbt retente seul les connexions |
+
+- **Relancer sans risque :** rejouer une période n'ajoute aucune ligne. Après une correction, vider
+  (*Clear*) l'étape en échec relance celle-ci et les suivantes.
+- **`mm-airflow` a des droits limités :** déposer des fichiers, lancer les deux jobs, lire silver
+  masqué et écrire gold. Les jobs s'exécutent avec les droits de leur propriétaire.
+- **Le secret expire après 90 jours.** Relancer `setup-airflow`, puis `docker compose up -d`.
+- **Les relances automatiques de Databricks sont désactivées**, pour qu'Airflow décide seul.
+- **Pas de planning :** le PC peut être éteint et le quota gratuit est limité.
+- Cette installation est faite pour un PC, pas pour la production : une seule machine, un seul
+  utilisateur, des secrets dans un fichier local.
+
 ## Développer
 
 ```shell
 uv run ruff format .
 uv run ruff check .
 uv run pytest
+```
+
+Les tests du DAG tournent dans l'image Airflow, une fois Airflow démarré :
+
+```shell
+docker compose exec scheduler python -m pytest -p no:cacheprovider /opt/mobile-money/tests
 ```
 
 Les tests de silver lancent Spark en local et demandent Java 17 ou plus récent. Ils travaillent en
