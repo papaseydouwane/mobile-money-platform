@@ -9,7 +9,7 @@ Toutes les données sont inventées : aucune ne provient d'un vrai client ou op�
 |---|---|---|
 | 1 | Socle et génération | Terminé |
 | 2 | Bronze et silver | Terminé |
-| 3 | Gold avec dbt | À venir |
+| 3 | Gold avec dbt | Terminé |
 | 4 | Qualité et gouvernance | À venir |
 | 5 | Orchestration | À venir |
 | 6 | Restitution et CI | À venir |
@@ -110,6 +110,34 @@ Les tables sont créées dans le catalogue `workspace`.
   manquant n'est pas un rejet : la colonne `is_agent_missing` le signale.
 - **Noms et téléphones sont encore en clair en silver** ; les masques arrivent au lot 4. Ne donner
   aucun accès à d'autres utilisateurs d'ici là.
+
+## Construire la couche gold
+
+dbt transforme silver en modèle en étoile, puis teste le résultat. Copier `.env.example` vers `.env`
+et y renseigner l'adresse du workspace et le chemin HTTP du SQL warehouse, puis :
+
+```shell
+uv run --env-file .env dbt build            # construit et teste ; ouvre le navigateur la 1re fois
+uv run --env-file .env dbt docs generate    # génère la documentation
+uv run --env-file .env dbt docs serve       # l'ouvre sur http://localhost:8080
+```
+
+| Table | Une ligne par |
+|---|---|
+| `gold.fact_transaction` | transaction, réussie ou échouée |
+| `gold.dim_agent` | version d'un agent (SCD de type 2) |
+| `gold.dim_customer` | client, dernier état connu |
+| `gold.dim_date` | jour de 2026 à 2027 |
+| `gold.agg_daily_region_transaction_type` | jour, région du client et type d'opération |
+
+- **La clé `agent_key` désigne la version de l'agent valable le jour de l'opération.** Elle vaut
+  `unknown` si l'agent manque et `not_applicable` pour les transferts et paiements marchands.
+- **Aucun nom, téléphone ni date de naissance** n'atteint gold ; un test dbt le vérifie.
+- **Les montants de l'agrégat ne comptent que les opérations réussies.**
+- `dim_customer` ne garde que le dernier état : si un client déménage, son historique suit sa
+  nouvelle région.
+- Si d'anciennes photos d'agents sont chargées après coup, les versions peuvent changer :
+  reconstruire les faits avec `dbt build --full-refresh`.
 
 ## Développer
 
