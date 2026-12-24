@@ -1,29 +1,35 @@
 /// Dernier état connu de chaque client, sans nom ni téléphone.
 table customers
+	lineageTag: 3ded1998-4a0d-4259-83f4-3a16ead40b23
 
 	column customer_id
 		dataType: string
 		isHidden
+		lineageTag: 10f15d07-c179-4cf1-9a61-72af3313fa2d
 		summarizeBy: none
 		sourceColumn: customer_id
 
 	column region
 		dataType: string
+		lineageTag: 3eabb7fa-a0dd-4701-a71f-0e6ad8c40615
 		summarizeBy: none
 		sourceColumn: region
 
 	column kyc_level
 		dataType: string
+		lineageTag: 19f44cbe-0ea2-4f32-a8de-8ed4eea4f9e2
 		summarizeBy: none
 		sourceColumn: kyc_level
 
 	column status
 		dataType: string
+		lineageTag: 5f5658b8-5171-4d38-aee2-d3c0f67c71c8
 		summarizeBy: none
 		sourceColumn: status
 
 	column age_band
 		dataType: string
+		lineageTag: fb8bb5bb-dc1d-45e5-b827-b64c4c26c975
 		summarizeBy: none
 		sourceColumn: age_band
 
@@ -38,3 +44,4 @@ table customers
 				    Selected = Table.SelectColumns(Rows, {"customer_id", "region", "kyc_level", "status", "age_band"})
 				in
 				    Selected
+

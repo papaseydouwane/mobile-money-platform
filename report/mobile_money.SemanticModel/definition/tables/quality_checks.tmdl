@@ -1,71 +1,98 @@
 /// Résultat de chaque contrôle de qualité.
 table quality_checks
+	lineageTag: f7e26ecd-a3d3-4035-b1a0-fdb9c1fd1875
 
 	/// Nombre de contrôles enregistrés.
 	measure 'Contrôles exécutés' = COUNTROWS ( quality_checks )
 		formatString: #,0
+		lineageTag: dd123921-d64e-4066-8164-6f4f8873ac9d
 
 	/// Sans avertissement ni échec.
 	measure 'Contrôles réussis' = CALCULATE ( [Contrôles exécutés], quality_checks[outcome] = "pass" )
 		formatString: #,0
+		lineageTag: 93540519-06c4-44a1-a0e9-44a1d68d59c7
 
 	/// Avertissements et échecs.
 	measure 'Contrôles à examiner' = [Contrôles exécutés] - [Contrôles réussis] + 0
 		formatString: #,0
+		lineageTag: 852c825b-92f9-494b-aaa4-58f2758801ce
 
 	/// Part des contrôles réussis.
 	measure 'Taux de réussite des contrôles' = DIVIDE ( [Contrôles réussis], [Contrôles exécutés] )
 		formatString: 0.0%
+		lineageTag: ebdbc9ec-1f8a-4ddd-9f53-5eee30b53716
 
 	/// Moment du contrôle le plus récent.
 	measure 'Dernier contrôle (UTC)' = MAX ( quality_checks[checked_at] )
 		formatString: dd/MM/yyyy HH:mm
+		lineageTag: 85c84bc3-2076-40cc-982a-ffb5dccb7ec5
 
 	column run_id
 		dataType: string
+		lineageTag: 36a85da3-3223-408b-be48-af805dbb53a3
 		summarizeBy: none
 		sourceColumn: run_id
 
 	column layer
 		dataType: string
+		lineageTag: bf4bd911-47aa-44c4-9ede-f48a23d92552
 		summarizeBy: none
 		sourceColumn: layer
+		sortByColumn: layer_rank
+
+	column layer_rank
+		dataType: int64
+		isHidden
+		lineageTag: 5db5a33e-7438-4b28-a268-0d12b304a928
+		summarizeBy: none
+		sourceColumn: layer_rank
 
 	column table_name
 		dataType: string
+		lineageTag: dba0d8c8-99cb-4efd-8835-4e9eea6b3a99
 		summarizeBy: none
 		sourceColumn: table_name
 
 	column check_name
 		dataType: string
+		lineageTag: f8f1fd6e-4114-40d8-aa74-72bdfd381688
 		summarizeBy: none
 		sourceColumn: check_name
 
 	column outcome
 		dataType: string
+		lineageTag: 32a36757-cd17-410f-ae81-a14a55552df7
 		summarizeBy: none
 		sourceColumn: outcome
 
 	column measured_value
 		dataType: double
+		lineageTag: b249a624-c18d-4e15-b2b4-3a62e3b4e227
 		summarizeBy: none
 		sourceColumn: measured_value
 
 	column period_start
 		dataType: dateTime
 		formatString: dd/MM/yyyy
+		lineageTag: f26f7a32-13f8-456d-a810-be5a5cb6bd9b
 		summarizeBy: none
 		sourceColumn: period_start
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column period_end
 		dataType: dateTime
 		formatString: dd/MM/yyyy
+		lineageTag: c8099b46-df9f-4c30-8354-2dedd2d714cb
 		summarizeBy: none
 		sourceColumn: period_end
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column checked_at
 		dataType: dateTime
 		formatString: dd/MM/yyyy HH:mm
+		lineageTag: 246f19ea-3163-44b7-a4be-39f69fdfa8b4
 		summarizeBy: none
 		sourceColumn: checked_at
 
@@ -77,6 +104,9 @@ table quality_checks
 				    Catalog = Source{[Name = "workspace", Kind = "Database"]}[Data],
 				    Schema = Catalog{[Name = "quality", Kind = "Schema"]}[Data],
 				    Rows = Schema{[Name = "check_results", Kind = "Table"]}[Data],
-				    Selected = Table.SelectColumns(Rows, {"run_id", "layer", "table_name", "check_name", "outcome", "measured_value", "period_start", "period_end", "checked_at"})
+				    Selected = Table.SelectColumns(Rows, {"run_id", "layer", "table_name", "check_name", "outcome", "measured_value", "period_start", "period_end", "checked_at"}),
+				    // Une position calculée ici, car l'ordre alphabétique placerait gold avant silver.
+				    Ranked = Table.AddColumn(Selected, "layer_rank", each List.PositionOf({"bronze", "silver", "gold"}, [layer]), Int64.Type)
 				in
-				    Selected
+				    Ranked
+

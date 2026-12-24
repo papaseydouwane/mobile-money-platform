@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "mobile_money"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "29fbc419-7f3e-4f2a-8961-b176e16a1e81"
+  }
+}

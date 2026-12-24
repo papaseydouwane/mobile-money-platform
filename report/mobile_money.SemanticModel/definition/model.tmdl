@@ -2,11 +2,22 @@ model Model
 	culture: fr-FR
 	defaultPowerBIDataSourceVersion: powerBI_V3
 	discourageImplicitMeasures
+	sourceQueryCulture: fr-SN
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
 
-	annotation __PBI_TimeIntelligenceEnabled = 0
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["transactions","agents","customers","calendar","quality_checks","WarehouseHost","WarehousePath"]
+
+annotation PBI_ProTooling = ["DevMode"]
 
 ref table transactions
 ref table agents
 ref table customers
 ref table calendar
 ref table quality_checks
+
+ref cultureInfo fr-FR
+
