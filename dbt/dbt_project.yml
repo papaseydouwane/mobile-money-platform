@@ -1,0 +1,23 @@
+name: mobile_money
+version: "1.0.0"
+profile: mobile_money
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Bornes du calendrier dim_date.
+  calendar_start: "2026-01-01"
+  calendar_end: "2027-12-31"
+
+models:
+  mobile_money:
+    gold:
+      +materialized: table
+      # Les descriptions des fichiers YAML deviennent les commentaires Unity Catalog.
+      +persist_docs:
+        relation: true
+        columns: true

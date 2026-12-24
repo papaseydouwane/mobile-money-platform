@@ -26,3 +26,11 @@ Une entrée par choix structurant, à rédiger avec tes propres mots.
 - Pourquoi refuser de remplacer un fichier déjà livré ?
 - Pourquoi une table de rejets, et pourquoi un agent manquant n'est-il pas un rejet ?
 - Pourquoi garder l'historique des agents, mais pas celui des clients ?
+
+## Lot 3 : questions à traiter
+
+- Pourquoi reconstruire le SCD de type 2 depuis silver plutôt qu'utiliser `dbt snapshot` ?
+- Pourquoi la table de faits pointe-t-elle vers une version d'agent, et non vers `agent_id` ?
+- Pourquoi des lignes « inconnu » et « sans objet » plutôt que des clés nulles ?
+- Pourquoi ne pas copier les noms et téléphones en gold, même masqués ?
+- Pourquoi seule la table de faits est-elle incrémentale ?

@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Données typées, contrôlées et dédoublonnées, chargées par le job load_lakehouse.
+    database: "{{ target.catalog }}"
+    schema: silver
+    tables:
+      - name: transactions
+        description: Une ligne par transaction valide.
+      - name: agents
+        description: Une ligne par agent et par jour.
+      - name: customers
+        description: Dernier état connu de chaque client.
