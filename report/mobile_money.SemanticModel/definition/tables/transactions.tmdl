@@ -1,0 +1,95 @@
+/// Une ligne par opération, réussie ou échouée.
+table transactions
+
+	/// Toutes les opérations, échecs compris.
+	measure Transactions = COUNTROWS ( transactions )
+		formatString: #,0
+
+	/// Opérations abouties.
+	measure 'Transactions réussies' = CALCULATE ( [Transactions], transactions[status] = "success" )
+		formatString: #,0
+
+	/// Opérations non abouties.
+	measure 'Transactions échouées' = CALCULATE ( [Transactions], transactions[status] = "failed" )
+		formatString: #,0
+
+	/// Part des opérations échouées.
+	measure 'Taux d''échec' = DIVIDE ( [Transactions échouées], [Transactions] )
+		formatString: 0.00%
+
+	/// Opérations réussies seulement.
+	measure 'Montant (FCFA)' = CALCULATE ( SUM ( transactions[amount_xof] ), transactions[status] = "success" )
+		formatString: #,0
+
+	/// Opérations réussies seulement.
+	measure 'Frais (FCFA)' = CALCULATE ( SUM ( transactions[fee_xof] ), transactions[status] = "success" )
+		formatString: #,0
+
+	/// Par opération réussie.
+	measure 'Montant moyen (FCFA)' = DIVIDE ( [Montant (FCFA)], [Transactions réussies] )
+		formatString: #,0
+
+	/// Clients à l'origine d'au moins une opération.
+	measure 'Clients actifs' = DISTINCTCOUNT ( transactions[customer_id] )
+		formatString: #,0
+
+	/// Agents identifiés ayant traité au moins une opération.
+	measure 'Agents actifs' = CALCULATE ( DISTINCTCOUNT ( agents[agent_id] ), CROSSFILTER ( transactions[agent_key], agents[agent_key], BOTH ), NOT agents[agent_key] IN { "unknown", "not_applicable" } )
+		formatString: #,0
+
+	/// Dépôts et retraits reçus sans agent.
+	measure 'Part d''agents inconnus' = DIVIDE ( CALCULATE ( [Transactions], transactions[agent_key] = "unknown" ), CALCULATE ( [Transactions], transactions[agent_key] <> "not_applicable" ) )
+		formatString: 0.00%
+
+	column transaction_date
+		dataType: dateTime
+		isHidden
+		formatString: dd/MM/yyyy
+		summarizeBy: none
+		sourceColumn: transaction_date
+
+	column transaction_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: transaction_type
+
+	column status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: status
+
+	column customer_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column agent_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: agent_key
+
+	column amount_xof
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: amount_xof
+
+	column fee_xof
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: fee_xof
+
+	partition transactions = m
+		mode: import
+		source =
+				let
+				    Source = DatabricksMultiCloud.Catalogs(WarehouseHost, WarehousePath, [Catalog = null, Database = null, EnableAutomaticProxyDiscovery = null]),
+				    Catalog = Source{[Name = "workspace", Kind = "Database"]}[Data],
+				    Schema = Catalog{[Name = "gold", Kind = "Schema"]}[Data],
+				    Rows = Schema{[Name = "fact_transaction", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"transaction_date", "transaction_type", "status", "customer_id", "agent_key", "amount_xof", "fee_xof"})
+				in
+				    Selected

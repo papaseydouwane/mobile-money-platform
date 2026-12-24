@@ -3,7 +3,8 @@ version: 2
 sources:
   - name: silver
     description: Données typées, contrôlées et dédoublonnées, chargées par le job load_lakehouse.
-    database: "{{ target.catalog }}"
+    # La CI lit le vrai silver, mais construit gold dans un autre catalogue.
+    database: "{{ env_var('DBT_SOURCE_CATALOG', target.catalog) }}"
     schema: silver
     tables:
       - name: transactions

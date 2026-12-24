@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Les actions sont figées par identifiant de commit : une étiquette peut être déplacée.
+jobs:
+  python:
+    name: Style et tests Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen --no-default-groups --group dev
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      # Java, demandé par Spark, est déjà présent sur la machine de GitHub.
+      - run: uv run --no-sync pytest
+
+  airflow:
+    name: Tests du DAG
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --file airflow/Dockerfile --tag mobile-money-airflow .
+      - run: >
+          docker run --rm
+          --volume "$PWD/airflow/dags:/opt/airflow/dags:ro"
+          --volume "$PWD/tests/airflow:/opt/mobile-money/tests:ro"
+          mobile-money-airflow
+          bash -c "airflow db migrate > /dev/null && python -m pytest -p no:cacheprovider /opt/mobile-money/tests"
+
+  dbt:
+    name: dbt build
+    # Inutile de consommer le quota Databricks si les tests rapides échouent.
+    needs: [python, airflow]
+    # Une PR venant d'une copie du dépôt ne reçoit pas les secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Toutes les PR écrivent dans le même catalogue : une seule à la fois.
+    concurrency:
+      group: dbt-ci
+      cancel-in-progress: false
+    env:
+      DBT_PROJECT_DIR: dbt
+      DBT_PROFILES_DIR: dbt
+      DBT_TARGET: service
+      DBT_DATABRICKS_CATALOG: mobile_money_ci
+      DBT_SOURCE_CATALOG: workspace
+      DBT_DATABRICKS_HOST: ${{ secrets.DBT_DATABRICKS_HOST }}
+      DBT_DATABRICKS_HTTP_PATH: ${{ secrets.DBT_DATABRICKS_HTTP_PATH }}
+      DBT_DATABRICKS_CLIENT_ID: ${{ secrets.DBT_DATABRICKS_CLIENT_ID }}
+      DBT_DATABRICKS_CLIENT_SECRET: ${{ secrets.DBT_DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen --no-default-groups --group dbt --no-install-project
+      - name: Tout reconstruire et tester
+        run: uv run --no-sync dbt build --full-refresh
+      - name: Rejouer la table de faits en incrémental
+        run: uv run --no-sync dbt build --select fact_transaction

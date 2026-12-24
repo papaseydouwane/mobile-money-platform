@@ -9,6 +9,8 @@ dependencies = [
     "faker>=33",
     "numpy>=2",
     "pyarrow>=18",
+    # PyArrow en a besoin sur les systèmes sans base de fuseaux horaires.
+    "tzdata>=2025.1",
 ]
 
 [project.scripts]
@@ -17,6 +19,7 @@ upload-landing = "mobile_money.lakehouse.upload:main"
 manage-access = "mobile_money.lakehouse.access:main"
 export-catalog-docs = "mobile_money.lakehouse.catalog_docs:main"
 setup-airflow = "mobile_money.lakehouse.airflow_access:main"
+setup-ci = "mobile_money.lakehouse.ci_access:main"
 
 [dependency-groups]
 dbt = [

@@ -1,0 +1,82 @@
+/// Résultat de chaque contrôle de qualité.
+table quality_checks
+
+	/// Nombre de contrôles enregistrés.
+	measure 'Contrôles exécutés' = COUNTROWS ( quality_checks )
+		formatString: #,0
+
+	/// Sans avertissement ni échec.
+	measure 'Contrôles réussis' = CALCULATE ( [Contrôles exécutés], quality_checks[outcome] = "pass" )
+		formatString: #,0
+
+	/// Avertissements et échecs.
+	measure 'Contrôles à examiner' = [Contrôles exécutés] - [Contrôles réussis] + 0
+		formatString: #,0
+
+	/// Part des contrôles réussis.
+	measure 'Taux de réussite des contrôles' = DIVIDE ( [Contrôles réussis], [Contrôles exécutés] )
+		formatString: 0.0%
+
+	/// Moment du contrôle le plus récent.
+	measure 'Dernier contrôle (UTC)' = MAX ( quality_checks[checked_at] )
+		formatString: dd/MM/yyyy HH:mm
+
+	column run_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: run_id
+
+	column layer
+		dataType: string
+		summarizeBy: none
+		sourceColumn: layer
+
+	column table_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: table_name
+
+	column check_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: check_name
+
+	column outcome
+		dataType: string
+		summarizeBy: none
+		sourceColumn: outcome
+
+	column measured_value
+		dataType: double
+		summarizeBy: none
+		sourceColumn: measured_value
+
+	column period_start
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		summarizeBy: none
+		sourceColumn: period_start
+
+	column period_end
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		summarizeBy: none
+		sourceColumn: period_end
+
+	column checked_at
+		dataType: dateTime
+		formatString: dd/MM/yyyy HH:mm
+		summarizeBy: none
+		sourceColumn: checked_at
+
+	partition quality_checks = m
+		mode: import
+		source =
+				let
+				    Source = DatabricksMultiCloud.Catalogs(WarehouseHost, WarehousePath, [Catalog = null, Database = null, EnableAutomaticProxyDiscovery = null]),
+				    Catalog = Source{[Name = "workspace", Kind = "Database"]}[Data],
+				    Schema = Catalog{[Name = "quality", Kind = "Schema"]}[Data],
+				    Rows = Schema{[Name = "check_results", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"run_id", "layer", "table_name", "check_name", "outcome", "measured_value", "period_start", "period_end", "checked_at"})
+				in
+				    Selected

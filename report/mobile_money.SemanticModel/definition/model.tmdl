@@ -1,0 +1,12 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+
+	annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table transactions
+ref table agents
+ref table customers
+ref table calendar
+ref table quality_checks

@@ -1,0 +1,5 @@
+/// Adresse du workspace, sans https://. Remplacée par ce texte dans Git.
+expression WarehouseHost = "WORKSPACE_HOST" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+/// Chemin HTTP du SQL warehouse. Remplacé par ce texte dans Git.
+expression WarehousePath = "WAREHOUSE_PATH" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]

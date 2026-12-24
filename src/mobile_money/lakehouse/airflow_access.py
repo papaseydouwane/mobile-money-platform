@@ -7,19 +7,16 @@ import argparse
 import base64
 import secrets
 from collections.abc import Sequence
-from datetime import timedelta
 from pathlib import Path
 
 from databricks.sdk import WorkspaceClient
-from databricks.sdk.service import iam, jobs, sql
+from databricks.sdk.service import jobs
 
 from mobile_money.lakehouse.access import assign
-from mobile_money.lakehouse.warehouse import warehouse_id
+from mobile_money.lakehouse.service_accounts import SECRET_LIFETIME, find_or_create, renew_secret
 
 IDENTITY = "mm-airflow"
 JOB_NAMES = ("load_lakehouse", "check_gold")
-# Un secret oublié finit par ne plus servir.
-SECRET_LIFETIME = timedelta(days=90)
 
 
 def update_env(path: Path, values: dict[str, str]) -> None:
@@ -68,32 +65,11 @@ def find_job(client: WorkspaceClient, name: str) -> int:
 
 
 def setup(client: WorkspaceClient, catalogs: Sequence[str], env_file: Path) -> None:
-    identity = next(
-        iter(client.service_principals.list(filter=f'displayName eq "{IDENTITY}"')), None
-    )
-    if identity is None:
-        identity = client.service_principals.create(
-            display_name=IDENTITY,
-            entitlements=[
-                iam.ComplexValue(value="workspace-access"),
-                iam.ComplexValue(value="databricks-sql-access"),
-            ],
-        )
-    principal = identity.application_id
-
+    account = find_or_create(client, IDENTITY)
+    principal = account.application_id
     for catalog in catalogs:
         assign(client, catalog, principal, "orchestrator")
         print(f"droits du rôle orchestrator donnés dans {catalog}")
-    warehouse = warehouse_id(client)
-    client.warehouses.update_permissions(
-        warehouse,
-        access_control_list=[
-            sql.WarehouseAccessControlRequest(
-                service_principal_name=principal,
-                permission_level=sql.WarehousePermissionLevel.CAN_USE,
-            )
-        ],
-    )
     job_ids = {name: find_job(client, name) for name in JOB_NAMES}
     for job_id in job_ids.values():
         client.jobs.update_permissions(
@@ -106,21 +82,16 @@ def setup(client: WorkspaceClient, catalogs: Sequence[str], env_file: Path) -> N
             ],
         )
 
-    proxy = client.service_principal_secrets_proxy
-    previous = [secret.id for secret in proxy.list(identity.id)]
-    secret = proxy.create(identity.id, lifetime=f"{int(SECRET_LIFETIME.total_seconds())}s")
-    update_env(
-        env_file,
-        {
-            "MM_AIRFLOW_CLIENT_ID": principal,
-            "MM_AIRFLOW_CLIENT_SECRET": secret.secret,
-            **{f"MM_{name.upper()}_JOB_ID": str(job_id) for name, job_id in job_ids.items()},
-            **local_secrets(read_env(env_file)),
-        },
+    settings = {
+        "MM_AIRFLOW_CLIENT_ID": principal,
+        **{f"MM_{name.upper()}_JOB_ID": str(job_id) for name, job_id in job_ids.items()},
+        **local_secrets(read_env(env_file)),
+    }
+    renew_secret(
+        client,
+        account,
+        lambda secret: update_env(env_file, {**settings, "MM_AIRFLOW_CLIENT_SECRET": secret}),
     )
-    # Après l'écriture : en cas d'erreur, l'ancien secret marche encore.
-    for secret_id in previous:
-        proxy.delete(identity.id, secret_id)
     print(f"{IDENTITY} prêt, secret valable {SECRET_LIFETIME.days} jours écrit dans {env_file}")
 
 
