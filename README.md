@@ -1,6 +1,6 @@
 # Plateforme de données mobile money
 
-[![CI](https://github.com/papaseydouwane/mobile-money-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/papaseydouwane/mobile-money-platform/actions/workflows/ci.yml)
+[![CI](https://github.com/papaseydouwane/mobile-money-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/papaseydouwane/mobile-money-platform/actions/workflows/ci.yml)
 
 Lakehouse d'un opérateur de mobile money fictif, de la génération des données au rapport, construit
 uniquement avec des outils gratuits. Toutes les données sont inventées : aucune ne provient d'un vrai

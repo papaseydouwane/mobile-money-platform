@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # Après une fusion : le badge du README décrit main, pas la dernière PR.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -45,10 +48,12 @@ jobs:
     # Inutile de consommer le quota Databricks si les tests rapides échouent.
     needs: [python, airflow]
     # Une PR venant d'une copie du dépôt ne reçoit pas les secrets.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Toutes les PR écrivent dans le même catalogue : une seule à la fois.
+    # Toutes les exécutions écrivent dans le même catalogue : une seule à la fois.
     concurrency:
       group: dbt-ci
       cancel-in-progress: false
