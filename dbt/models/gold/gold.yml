@@ -6,35 +6,44 @@ models:
     columns:
       - name: agent_key
         description: Clé d'une version d'agent. Vaut unknown ou not_applicable pour les lignes techniques.
+        databricks_tags: {classification: personal}
         data_tests: [unique, not_null]
       - name: agent_id
         description: Identifiant de l'agent chez l'opérateur, commun à toutes ses versions.
+        databricks_tags: {classification: personal}
         data_tests: [not_null]
       - name: region
         description: Région de l'agent pendant cette version.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: tier
         description: Niveau commercial de l'agent pendant cette version.
+        databricks_tags: {classification: internal}
         data_tests:
           - accepted_values:
               arguments:
                 values: [bronze, silver, gold, Inconnu, Sans objet]
       - name: status
         description: Statut de l'agent pendant cette version.
+        databricks_tags: {classification: internal}
         data_tests:
           - accepted_values:
               arguments:
                 values: [active, suspended, Inconnu, Sans objet]
       - name: opened_date
         description: Date d'ouverture du point de service.
+        databricks_tags: {classification: internal}
       - name: valid_from
         description: Premier jour de validité, inclus.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: valid_to
         description: Fin de validité, exclue. 9999-12-31 pour la version courante.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: is_current
         description: Vrai pour la version en cours.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
 
   - name: dim_customer
@@ -42,130 +51,165 @@ models:
     columns:
       - name: customer_id
         description: Identifiant du client.
+        databricks_tags: {classification: personal}
         data_tests: [unique, not_null]
       - name: region
         description: Dernière région connue du client.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: kyc_level
         description: Niveau de vérification d'identité.
+        databricks_tags: {classification: internal}
         data_tests:
           - accepted_values:
               arguments:
                 values: [basic, standard, full]
       - name: status
         description: Statut du compte.
+        databricks_tags: {classification: internal}
         data_tests:
           - accepted_values:
               arguments:
                 values: [active, suspended]
       - name: signup_date
         description: Date d'inscription.
+        databricks_tags: {classification: internal}
       - name: age_band
         description: Tranche d'âge à la date de l'état, à la place de la date de naissance.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: state_date
         description: Jour de la photo dont provient cet état.
+        databricks_tags: {classification: internal}
 
   - name: dim_date
     description: Calendrier. Une ligne par jour.
     columns:
       - name: date_day
         description: Jour, clé de la dimension.
+        databricks_tags: {classification: public}
         data_tests: [unique, not_null]
       - name: year
         description: Année.
+        databricks_tags: {classification: public}
       - name: quarter
         description: Trimestre, de 1 à 4.
+        databricks_tags: {classification: public}
       - name: month
         description: Mois, de 1 à 12.
+        databricks_tags: {classification: public}
       - name: month_name
         description: Nom du mois en français.
+        databricks_tags: {classification: public}
         data_tests: [not_null]
       - name: day_of_week
         description: Jour de la semaine, de 1 (lundi) à 7 (dimanche).
+        databricks_tags: {classification: public}
       - name: day_name
         description: Nom du jour en français.
+        databricks_tags: {classification: public}
         data_tests: [not_null]
       - name: is_weekend
         description: Vrai le samedi et le dimanche.
+        databricks_tags: {classification: public}
 
   - name: fact_transaction
     description: Table de faits. Une ligne par transaction, réussie ou échouée.
     columns:
       - name: transaction_id
         description: Identifiant de la transaction.
+        databricks_tags: {classification: internal}
         data_tests: [unique, not_null]
       - name: transaction_date
         description: Jour de l'opération, en UTC.
+        databricks_tags: {classification: internal}
         data_tests:
           - not_null
           - relationships:
               arguments: {to: ref('dim_date'), field: date_day}
       - name: occurred_at
         description: Moment de l'opération, en UTC.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: transaction_type
         description: Type d'opération.
+        databricks_tags: {classification: internal}
         data_tests:
           - accepted_values:
               arguments:
                 values: [deposit, withdrawal, transfer, merchant_payment]
       - name: status
         description: Résultat de l'opération, success ou failed.
+        databricks_tags: {classification: internal}
         data_tests:
           - accepted_values:
               arguments:
                 values: [success, failed]
       - name: customer_id
         description: Client à l'origine de l'opération.
+        databricks_tags: {classification: personal}
         data_tests:
           - not_null
           - relationships:
               arguments: {to: ref('dim_customer'), field: customer_id}
       - name: recipient_customer_id
         description: Client destinataire, pour un transfert.
+        databricks_tags: {classification: personal}
         data_tests:
           - relationships:
               arguments: {to: ref('dim_customer'), field: customer_id}
       - name: merchant_id
         description: Marchand, pour un paiement marchand.
+        databricks_tags: {classification: internal}
       - name: agent_key
         description: Version de l'agent valable le jour de l'opération.
+        databricks_tags: {classification: personal}
         data_tests:
           - not_null
           - relationships:
               arguments: {to: ref('dim_agent'), field: agent_key}
       - name: amount_xof
         description: Montant en francs CFA, entier.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: fee_xof
         description: Frais en francs CFA, entier.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: silver_processed_at
         description: Date de traitement en silver, repère du chargement incrémental.
+        databricks_tags: {classification: internal}
 
   - name: agg_daily_region_transaction_type
     description: Activité quotidienne par région du client et type d'opération.
     columns:
       - name: transaction_date
         description: Jour des opérations, en UTC.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: region
         description: Dernière région connue du client.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: transaction_type
         description: Type d'opération.
+        databricks_tags: {classification: internal}
         data_tests: [not_null]
       - name: transaction_count
         description: Nombre d'opérations, échecs compris.
+        databricks_tags: {classification: internal}
       - name: success_count
         description: Nombre d'opérations réussies.
+        databricks_tags: {classification: internal}
       - name: failed_count
         description: Nombre d'opérations échouées.
+        databricks_tags: {classification: internal}
       - name: amount_xof
         description: Montant des opérations réussies, en francs CFA.
+        databricks_tags: {classification: internal}
       - name: fee_xof
         description: Frais des opérations réussies, en francs CFA.
+        databricks_tags: {classification: internal}
 
 unit_tests:
   - name: agent_returning_to_a_previous_state_gets_a_third_version
