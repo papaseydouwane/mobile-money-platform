@@ -1,0 +1,4 @@
+# Seuls ces fichiers entrent dans l'image : ni .env, ni données.
+*
+!pyproject.toml
+!uv.lock

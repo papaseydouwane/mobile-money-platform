@@ -1,0 +1,105 @@
+# Airflow en local : une seule machine, donc LocalExecutor, sans Redis ni worker.
+# Les valeurs viennent de .env, rempli par `setup-airflow`.
+name: mobile-money
+
+x-airflow: &airflow
+  build:
+    context: .
+    dockerfile: airflow/Dockerfile
+  image: mobile-money-airflow:3.4.1
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__PARALLELISM: "2"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    # Sans planning, un DAG actif ne lance rien seul : autant pouvoir cliquer tout de suite.
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?lancer setup-airflow}
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/auth/passwords.json
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?lancer setup-airflow}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:${AIRFLOW_DB_PASSWORD:?lancer setup-airflow}@postgres/airflow
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW_CONN_DATABRICKS_DEFAULT: >-
+      {"conn_type": "databricks", "host": "${DBT_DATABRICKS_HOST}",
+      "login": "${MM_AIRFLOW_CLIENT_ID}", "password": "${MM_AIRFLOW_CLIENT_SECRET}",
+      "extra": {"service_principal_oauth": true}}
+    AIRFLOW_VAR_WAREHOUSE_HTTP_PATH: ${DBT_DATABRICKS_HTTP_PATH}
+    AIRFLOW_VAR_LOAD_LAKEHOUSE_JOB_ID: ${MM_LOAD_LAKEHOUSE_JOB_ID}
+    AIRFLOW_VAR_CHECK_GOLD_JOB_ID: ${MM_CHECK_GOLD_JOB_ID}
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - ./src:/opt/mobile-money/src:ro
+    - ./dbt:/opt/mobile-money/dbt:ro
+    - ./tests/airflow:/opt/mobile-money/tests:ro
+    - ./data:/opt/mobile-money/data
+    - logs:/opt/airflow/logs
+    - auth:/opt/airflow/auth
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+
+  init:
+    <<: *airflow
+    environment:
+      <<: *airflow-env
+      ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?lancer setup-airflow}
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        python -c 'import json, os; print(json.dumps({"admin": os.environ["ADMIN_PASSWORD"]}))' \
+          > /opt/airflow/auth/passwords.json
+        airflow db migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-server:
+    <<: *airflow
+    command: api-server
+    ports:
+      # Accessible depuis ce PC seulement.
+      - "127.0.0.1:8088:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      retries: 10
+      start_period: 40s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *airflow
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8974/health"]
+      interval: 15s
+      retries: 10
+      start_period: 40s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  dag-processor:
+    <<: *airflow
+    command: dag-processor
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres:
+  logs:
+  auth:
