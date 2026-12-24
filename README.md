@@ -8,7 +8,7 @@ Toutes les données sont inventées : aucune ne provient d'un vrai client ou op�
 | Lot | Contenu | État |
 |---|---|---|
 | 1 | Socle et génération | Terminé |
-| 2 | Bronze et silver | À venir |
+| 2 | Bronze et silver | Terminé |
 | 3 | Gold avec dbt | À venir |
 | 4 | Qualité et gouvernance | À venir |
 | 5 | Orchestration | À venir |
@@ -79,6 +79,38 @@ Elles représentent 0,5 % des transactions, selon trois scénarios :
 - Le nombre de clients et d'agents est fixe ; seuls leurs attributs évoluent.
 - Les marchands n'ont qu'un identifiant, sans table de référence.
 
+## Charger le lakehouse
+
+Prérequis : un compte [Databricks Free Edition](https://www.databricks.com/learn/free-edition) et la
+[CLI Databricks](https://docs.databricks.com/dev-tools/cli/install.html).
+
+```shell
+databricks auth login --profile mobile-money              # connexion dans le navigateur
+databricks bundle deploy -p mobile-money                  # déploie le code et le job
+databricks bundle run load_lakehouse --only setup -p mobile-money   # crée schémas, volume, tables
+uv run upload-landing --profile mobile-money              # envoie data/landing dans le volume
+databricks bundle run load_lakehouse -p mobile-money      # charge bronze puis silver
+```
+
+Pour une autre période, ajouter `--params 'start=2026-11-05,end=2026-11-05'` à la dernière commande.
+Les tables sont créées dans le catalogue `workspace`.
+
+| Table | Une ligne par | Clé du MERGE |
+|---|---|---|
+| `bronze.transactions`, `agents`, `customers` | ligne de fichier | fichier source et numéro de ligne |
+| `silver.transactions` | transaction | `transaction_id` |
+| `silver.transactions_rejected` | ligne invalide | fichier source et numéro de ligne |
+| `silver.agents` | agent et jour | `agent_id`, `snapshot_date` |
+| `silver.customers` | client, dernier état | `customer_id` |
+
+- **Rejouer une période n'ajoute aucune ligne.** Bronze et les transactions silver ne font
+  qu'insérer les clés absentes ; `silver.customers` est mis à jour seulement par un état plus récent.
+- **Un fichier déjà livré n'est jamais remplacé.** `upload-landing` s'arrête si le contenu diffère.
+- **Une ligne invalide est conservée** dans `silver.transactions_rejected` avec ses motifs. Un agent
+  manquant n'est pas un rejet : la colonne `is_agent_missing` le signale.
+- **Noms et téléphones sont encore en clair en silver** ; les masques arrivent au lot 4. Ne donner
+  aucun accès à d'autres utilisateurs d'ici là.
+
 ## Développer
 
 ```shell
@@ -86,5 +118,8 @@ uv run ruff format .
 uv run ruff check .
 uv run pytest
 ```
+
+Les tests de silver lancent Spark en local et demandent Java 17 ou plus récent. Ils travaillent en
+mémoire ; la lecture des fichiers et les MERGE se vérifient sur Databricks.
 
 Les choix structurants sont consignés dans [docs/decisions.md](docs/decisions.md).

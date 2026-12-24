@@ -1,0 +1,22 @@
+# Databricks Asset Bundle : déploie le code et le job depuis le dépôt.
+bundle:
+  name: mobile-money-platform
+
+variables:
+  catalog:
+    description: Catalogue Unity Catalog
+    default: workspace
+
+# Seuls ces dossiers sont envoyés : ni .venv, ni données, ni tests.
+sync:
+  paths:
+    - src
+    - databricks
+
+include:
+  - databricks/jobs/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
