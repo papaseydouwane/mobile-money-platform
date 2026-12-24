@@ -261,6 +261,12 @@ période proposée est novembre 2026.
 Le rapport Power BI est dans `report/`, au format projet : le modèle et les mesures sont des fichiers
 texte. [Le guide](docs/report_guide.md) explique comment l'ouvrir et le connecter.
 
+| Page | Question |
+|---|---|
+| Activité | Combien d'opérations, pour quel montant, et lesquelles échouent ? |
+| Régions et agents | Où se fait l'activité, chez quels agents et avec quels clients ? |
+| Qualité des données | Peut-on se fier à ces chiffres ? |
+
 L'adresse du workspace ne doit pas entrer dans Git. Un filtre la retire, à activer une fois par clone,
 **avant** de renseigner les paramètres :
 
