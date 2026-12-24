@@ -1,0 +1,37 @@
+[project]
+name = "mobile-money-platform"
+version = "0.1.0"
+description = "Plateforme de données mobile money : de la génération au rapport"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "faker>=33",
+    "numpy>=2",
+    "pyarrow>=18",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mobile_money"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "DTZ", "PT", "RUF"]
+# Documentation en français : ces caractères sont légitimes.
+ignore = ["RUF001", "RUF002", "RUF003"]
