@@ -12,8 +12,9 @@ import json
 import sys
 from pathlib import Path
 
-source_path = dbutils.widgets.get("source_path")
-sys.path.insert(0, source_path)
+# Le dossier vient du notebook, jamais d'un paramètre : sinon, qui lance le job choisirait le code.
+root = Path.cwd().parents[1]
+sys.path.insert(0, str(root / "src"))
 
 from mobile_money.lakehouse.quality import check_layer
 
@@ -25,7 +26,7 @@ counts = check_layer(
     dbutils.widgets.get("layer"),
     dt.date.fromisoformat(dbutils.widgets.get("start")),
     dt.date.fromisoformat(dbutils.widgets.get("end")),
-    Path(source_path).parent / "quality",
+    root / "quality",
     dbutils.widgets.get("run_id"),
 )
 dbutils.notebook.exit(json.dumps(counts))

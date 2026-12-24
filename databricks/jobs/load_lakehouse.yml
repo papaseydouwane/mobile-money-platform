@@ -1,3 +1,4 @@
+# Les relances sont décidées par Airflow seul, sinon deux mécanismes se multiplieraient.
 # Sans cluster déclaré, les tâches utilisent le calcul serverless, seul disponible en Free Edition.
 resources:
   jobs:
@@ -8,23 +9,24 @@ resources:
       parameters:
         - name: catalog
           default: ${var.catalog}
-        - name: source_path
-          default: ${workspace.file_path}/src
         - name: start
           default: "2026-11-01"
         - name: end
           default: "2026-11-30"
       tasks:
         - task_key: setup
+          max_retries: 0
+          disable_auto_optimization: true
           notebook_task:
             notebook_path: ../notebooks/setup.py
         - task_key: bronze
+          max_retries: 0
+          disable_auto_optimization: true
           depends_on:
             - task_key: setup
           notebook_task:
             notebook_path: ../notebooks/bronze.py
         - task_key: check_bronze
-          # Relancer un contrôle sur les mêmes données donnerait le même résultat.
           max_retries: 0
           disable_auto_optimization: true
           depends_on:
@@ -35,12 +37,13 @@ resources:
               layer: bronze
               run_id: "{{job.run_id}}"
         - task_key: silver
+          max_retries: 0
+          disable_auto_optimization: true
           depends_on:
             - task_key: check_bronze
           notebook_task:
             notebook_path: ../notebooks/silver.py
         - task_key: check_silver
-          # Relancer un contrôle sur les mêmes données donnerait le même résultat.
           max_retries: 0
           disable_auto_optimization: true
           depends_on:
