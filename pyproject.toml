@@ -14,6 +14,8 @@ dependencies = [
 [project.scripts]
 generate-data = "mobile_money.generator.cli:main"
 upload-landing = "mobile_money.lakehouse.upload:main"
+manage-access = "mobile_money.lakehouse.access:main"
+export-catalog-docs = "mobile_money.lakehouse.catalog_docs:main"
 
 [dependency-groups]
 dbt = [

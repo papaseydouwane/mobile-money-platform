@@ -10,7 +10,7 @@ Toutes les données sont inventées : aucune ne provient d'un vrai client ou op�
 | 1 | Socle et génération | Terminé |
 | 2 | Bronze et silver | Terminé |
 | 3 | Gold avec dbt | Terminé |
-| 4 | Qualité et gouvernance | À venir |
+| 4 | Qualité et gouvernance | Terminé |
 | 5 | Orchestration | À venir |
 | 6 | Restitution et CI | À venir |
 
@@ -108,8 +108,7 @@ Les tables sont créées dans le catalogue `workspace`.
 - **Un fichier déjà livré n'est jamais remplacé.** `upload-landing` s'arrête si le contenu diffère.
 - **Une ligne invalide est conservée** dans `silver.transactions_rejected` avec ses motifs. Un agent
   manquant n'est pas un rejet : la colonne `is_agent_missing` le signale.
-- **Noms et téléphones sont encore en clair en silver** ; les masques arrivent au lot 4. Ne donner
-  aucun accès à d'autres utilisateurs d'ici là.
+- **Noms et téléphones sont masqués en silver**, sauf pour les comptes habilités.
 
 ## Construire la couche gold
 
@@ -138,6 +137,53 @@ uv run --env-file .env dbt docs serve       # l'ouvre sur http://localhost:8080
   nouvelle région.
 - Si d'anciennes photos d'agents sont chargées après coup, les versions peuvent changer :
   reconstruire les faits avec `dbt build --full-refresh`.
+
+## Contrôler la qualité
+
+Le job `load_lakehouse` contrôle chaque couche avec Soda Core avant de charger la suivante :
+
+```text
+setup → bronze → check_bronze → silver → check_silver
+```
+
+Les contrôles sont dans `quality/`. Un avertissement laisse passer le job, un échec l'arrête. Chaque
+résultat est conservé dans `quality.check_results`. Gold se contrôle après `dbt build` :
+
+```shell
+databricks bundle run check_gold -p mobile-money
+```
+
+## Gouverner les données
+
+Le job applique aussi les descriptions, la classification (`public`, `internal`, `personal`) et les
+masques. Gold est décrit et classé par dbt.
+
+| Rôle | Bronze | Silver | Gold | Noms et téléphones |
+|---|---|---|---|---|
+| `data_engineer` | lecture, écriture | lecture, écriture | lecture, écriture | masqués en silver, **en clair en bronze** |
+| `pii_reader` | aucun | lecture | lecture | en clair en silver |
+| `analyst` | aucun | aucun | lecture | absents de gold |
+
+```shell
+uv run manage-access --profile mobile-money grant prenom.nom@exemple.sn analyst   # attribue un rôle
+uv run manage-access --profile mobile-money grant prenom.nom@exemple.sn none      # retire tout
+uv run manage-access --profile mobile-money demo                                  # prouve les rôles
+uv run export-catalog-docs --profile mobile-money                                 # met docs/ à jour
+```
+
+`demo` se connecte avec un vrai second compte, le *service principal* `mm-role-test`, à créer une fois :
+`databricks service-principals create --display-name mm-role-test -p mobile-money`. Il lui faut aussi le
+droit « Can use » sur le SQL warehouse.
+
+- [Dictionnaire de données](docs/data_dictionary.md) et [lignage](docs/lineage.md), générés depuis
+  Unity Catalog.
+- **Bronze n'est pas masqué :** un chargement lancé par un compte non habilité copierait des valeurs
+  masquées en silver, sans erreur. Bronze est protégé par l'absence de droits.
+- **Les droits vont aux comptes, pas à des groupes :** Free Edition n'a que des groupes locaux, que
+  Unity Catalog refuse. L'habilitation à lire en clair est dans `governance.pii_readers`.
+- **Un administrateur peut toujours s'accorder des droits.** Le journal `system.access.audit` permet
+  de le constater.
+- **La date de naissance n'est pas masquée en silver**, car gold en tire la tranche d'âge.
 
 ## Développer
 

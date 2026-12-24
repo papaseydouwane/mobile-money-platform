@@ -12,6 +12,7 @@ sync:
   paths:
     - src
     - databricks
+    - quality
 
 include:
   - databricks/jobs/*.yml

@@ -1,0 +1,11 @@
+# Gold : les tests dbt couvrent le modèle. Soda vérifie que gold suit bien silver.
+
+checks for fact_transaction:
+  - row_count > 0:
+      name: Faits - table non vide
+  - days_behind_silver = 0:
+      name: Faits - aussi récents que silver
+      days_behind_silver query: |
+        SELECT datediff((SELECT max(to_date(occurred_at)) FROM ${CATALOG}.silver.transactions),
+                        max(transaction_date))
+        FROM fact_transaction

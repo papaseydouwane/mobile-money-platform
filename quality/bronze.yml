@@ -1,0 +1,57 @@
+# Bronze : le fichier reçu est-il exploitable ? Un échec empêche le chargement de silver.
+# Un avertissement (warn) signale un défaut toléré, traité ensuite en silver.
+
+filter transactions [period]:
+  where: ingestion_date BETWEEN DATE '${START}' AND DATE '${END}'
+
+filter agents [period]:
+  where: ingestion_date BETWEEN DATE '${START}' AND DATE '${END}'
+
+filter customers [period]:
+  where: ingestion_date BETWEEN DATE '${START}' AND DATE '${END}'
+
+checks for transactions [period]:
+  - missing_days = 0:
+      name: Transactions - aucun jour ne manque
+      missing_days query: |
+        SELECT datediff(DATE '${END}', DATE '${START}') + 1 - count(DISTINCT ingestion_date)
+        FROM transactions
+        WHERE ingestion_date BETWEEN DATE '${START}' AND DATE '${END}'
+  - missing_count(transaction_id) = 0:
+      name: Transactions - identifiant toujours présent
+  - duplicate_percent(transaction_id):
+      name: Transactions - part de doublons
+      warn: when > 1
+      fail: when > 5
+  - invalid_percent(amount_xof):
+      name: Transactions - part de montants nuls ou négatifs
+      valid min: 1
+      warn: when > 0
+      fail: when > 1
+
+checks for agents [period]:
+  - missing_days = 0:
+      name: Agents - aucun jour ne manque
+      missing_days query: |
+        SELECT datediff(DATE '${END}', DATE '${START}') + 1 - count(DISTINCT ingestion_date)
+        FROM agents
+        WHERE ingestion_date BETWEEN DATE '${START}' AND DATE '${END}'
+  - missing_count(agent_id) = 0:
+      name: Agents - identifiant toujours présent
+  - invalid_count(phone_number) = 0:
+      name: Agents - format du téléphone
+      valid regex: ^[+]221[0-9]{9}$
+
+checks for customers [period]:
+  - missing_days = 0:
+      name: Clients - aucun jour ne manque
+      missing_days query: |
+        SELECT datediff(DATE '${END}', DATE '${START}') + 1 - count(DISTINCT ingestion_date)
+        FROM customers
+        WHERE ingestion_date BETWEEN DATE '${START}' AND DATE '${END}'
+  - missing_count(customer_id) = 0:
+      name: Clients - identifiant toujours présent
+  # Contrôlé ici et non en silver, où le masque remplace le numéro.
+  - invalid_count(phone_number) = 0:
+      name: Clients - format du téléphone
+      valid regex: ^[+]221[0-9]{9}$

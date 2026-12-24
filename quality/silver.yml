@@ -1,0 +1,43 @@
+# Silver : rien n'a été perdu, dupliqué ni rejeté en masse.
+
+checks for transactions:
+  - row_count > 0:
+      name: Transactions - table non vide
+  - duplicate_count(transaction_id) = 0:
+      name: Transactions - une seule ligne par transaction
+  - lost_transactions = 0:
+      name: Transactions - aucune transaction de bronze perdue
+      lost_transactions query: |
+        SELECT count(*) FROM (
+          SELECT transaction_id FROM ${CATALOG}.bronze.transactions
+          WHERE ingestion_date BETWEEN DATE '${START}' AND DATE '${END}'
+          EXCEPT (
+            SELECT transaction_id FROM transactions
+            UNION ALL
+            SELECT transaction_id FROM transactions_rejected
+          )
+        )
+  - rejected_percent:
+      name: Transactions - part de lignes rejetées
+      rejected_percent query: |
+        SELECT 100.0 * (SELECT count(*) FROM transactions_rejected
+                        WHERE ingestion_date BETWEEN DATE '${START}' AND DATE '${END}')
+          / (SELECT count(*) FROM ${CATALOG}.bronze.transactions
+             WHERE ingestion_date BETWEEN DATE '${START}' AND DATE '${END}')
+      warn: when > 0
+      fail: when > 1
+  - missing_agent_percent:
+      name: Transactions - part d'agents manquants
+      missing_agent_percent query: |
+        SELECT 100.0 * count_if(is_agent_missing) / count(*) FROM transactions
+        WHERE transaction_type IN ('deposit', 'withdrawal')
+      warn: when > 1
+      fail: when > 5
+
+checks for agents:
+  - duplicate_count(agent_id, snapshot_date) = 0:
+      name: Agents - une seule ligne par agent et par jour
+
+checks for customers:
+  - duplicate_count(customer_id) = 0:
+      name: Clients - une seule ligne par client
