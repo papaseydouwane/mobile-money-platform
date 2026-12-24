@@ -6,6 +6,7 @@ from functools import lru_cache
 
 import numpy as np
 import pyarrow as pa
+from faker import Faker
 
 from mobile_money.generator import schemas
 from mobile_money.generator.config import GeneratorConfig, make_rng
@@ -20,6 +21,13 @@ KYC_LEVELS = ("basic", "standard", "full")
 AGENT_TIERS = ("bronze", "silver", "gold")
 ACTIVE = "active"
 SUSPENDED = "suspended"
+
+EPOCH = dt.date(1970, 1, 1)
+SECONDS_PER_DAY = 86_400
+# Naissances de 1950 à 2007, en secondes depuis 1970.
+BIRTH_SECONDS = tuple(
+    (day - EPOCH).days * SECONDS_PER_DAY for day in (dt.date(1950, 1, 1), dt.date(2007, 12, 31))
+)
 
 
 @dataclass(frozen=True)
@@ -58,6 +66,17 @@ def merchant_id(index: int) -> str:
     return f"MER-{index:05d}"
 
 
+def _birth_date(faker: Faker) -> dt.date:
+    """Date de naissance identique sous Windows et Linux.
+
+    Les dates de Faker ne conviennent pas : date_of_birth() dépend du jour de l'exécution, et
+    date_between_dates() tire autrement selon le système. Le tirage se fait en secondes pour
+    redonner les fichiers déjà livrés.
+    """
+    second = faker.random.randint(*BIRTH_SECONDS)
+    return EPOCH + dt.timedelta(days=second // SECONDS_PER_DAY)
+
+
 def _initial_people(
     config: GeneratorConfig,
     stream: str,
@@ -74,15 +93,7 @@ def _initial_people(
     def objects(values) -> np.ndarray:
         return np.array(list(values), dtype=object)
 
-    # Bornes fixes : date_of_birth() de Faker dépend de la date du jour, donc pas rejouable.
-    birth_dates = (
-        objects(
-            faker.date_between_dates(dt.date(1950, 1, 1), dt.date(2007, 12, 31))
-            for _ in range(count)
-        )
-        if with_birth_date
-        else None
-    )
+    birth_dates = objects(_birth_date(faker) for _ in range(count)) if with_birth_date else None
     numbers = rng.choice(1_000_000, size=count, replace=False)
     return People(
         first_name=objects(faker.west_african_first_name() for _ in range(count)),

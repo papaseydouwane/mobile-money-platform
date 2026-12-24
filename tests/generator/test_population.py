@@ -3,6 +3,7 @@ import datetime as dt
 
 import pytest
 
+from mobile_money.generator.config import GeneratorConfig
 from mobile_money.generator.identities import REGIONS
 from mobile_money.generator.population import agents_table, customers_table
 
@@ -50,3 +51,13 @@ def test_no_change_when_rate_is_zero(config):
 def test_day_before_simulation_is_rejected(config):
     with pytest.raises(ValueError, match="précède"):
         agents_table(config, config.simulation_start - dt.timedelta(days=1))
+
+
+def test_default_population_is_the_same_on_every_system():
+    """Valeurs déjà chargées en bronze : les changer rendrait l'historique incohérent."""
+    config = GeneratorConfig()
+    first = customers_table(config, config.simulation_start).slice(0, 2).to_pylist()
+    assert [(p["first_name"], p["last_name"], p["birth_date"]) for p in first] == [
+        ("Boubacar", "Dia", dt.date(1986, 1, 17)),
+        ("Babacar", "Sy", dt.date(1993, 9, 19)),
+    ]
