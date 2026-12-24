@@ -13,6 +13,7 @@ SCHEMA_COMMENTS = {
     LANDING_SCHEMA: "Fichiers déposés par l'opérateur, avant chargement.",
     "bronze": "Copie brute et immuable des fichiers reçus. Contient des données personnelles.",
     "silver": "Données typées, contrôlées et dédoublonnées.",
+    "gold": "Modèle en étoile pour l'analyse, sans nom ni téléphone. Construit par dbt.",
 }
 
 

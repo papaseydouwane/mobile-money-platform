@@ -21,3 +21,9 @@ dist/
 
 # État local de Databricks Asset Bundles
 .databricks/
+
+# dbt
+/dbt/target/
+/dbt/logs/
+/dbt/.user.yml
+/logs/

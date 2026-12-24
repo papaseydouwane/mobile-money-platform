@@ -16,6 +16,10 @@ generate-data = "mobile_money.generator.cli:main"
 upload-landing = "mobile_money.lakehouse.upload:main"
 
 [dependency-groups]
+dbt = [
+    "dbt-core>=1.12,<2",
+    "dbt-databricks>=1.13,<2",
+]
 dev = [
     "pyspark>=4,<5",
     "pytest>=8",
@@ -45,3 +49,6 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.ruff.lint.per-file-ignores]
 # spark et dbutils sont fournis par Databricks ; le chemin doit être ajouté avant l'import.
 "databricks/notebooks/*.py" = ["F821", "E402"]
+
+[tool.uv]
+default-groups = ["dev", "dbt"]
