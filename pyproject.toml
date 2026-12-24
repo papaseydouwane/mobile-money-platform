@@ -10,6 +10,9 @@ dependencies = [
     "pyarrow>=18",
 ]
 
+[project.scripts]
+generate-data = "mobile_money.generator.cli:main"
+
 [dependency-groups]
 dev = [
     "pytest>=8",
