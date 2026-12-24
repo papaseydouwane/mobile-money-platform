@@ -51,3 +51,11 @@ Une entrée par choix structurant, à rédiger avec tes propres mots.
 - Pourquoi un compte technique, et quels droits lui a-t-on refusés ?
 - Pourquoi laisser un paramètre choisir le dossier du code était-il dangereux ?
 - Pourquoi un tirage pouvait-il différer entre Windows et Linux malgré la même graine ?
+
+## Lot 6 : questions à traiter
+
+- Pourquoi la CI construit-elle gold dans un autre catalogue ?
+- Pourquoi une PR venant d'une copie du dépôt ne reçoit-elle pas les secrets ?
+- Pourquoi importer les données dans Power BI plutôt que d'interroger Databricks à chaque clic ?
+- Pourquoi versionner le rapport en fichiers texte ?
+- Si le projet passait en production, que changerais-tu en premier ?

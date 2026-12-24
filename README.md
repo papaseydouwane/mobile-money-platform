@@ -1,18 +1,50 @@
 # Plateforme de données mobile money
 
-Lakehouse d'un opérateur de mobile money fictif, de la génération des données au rapport.
-Toutes les données sont inventées : aucune ne provient d'un vrai client ou opérateur.
+[![CI](https://github.com/SeydouWane/mobile-money-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/SeydouWane/mobile-money-platform/actions/workflows/ci.yml)
 
-## Avancement
+Lakehouse d'un opérateur de mobile money fictif, de la génération des données au rapport, construit
+uniquement avec des outils gratuits. Toutes les données sont inventées : aucune ne provient d'un vrai
+client ou opérateur.
 
-| Lot | Contenu | État |
+- **619 592 transactions** sur 31 jours, avec doublons, retards et données manquantes volontaires.
+- **Rejouable :** relancer une période n'ajoute aucune ligne.
+- **Contrôlé :** des données trop mauvaises arrêtent la chaîne avant la couche suivante.
+- **Gouverné :** noms et téléphones masqués, rôles, dictionnaire et lignage.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph pc["PC"]
+        gen["Générateur Python"]
+        airflow["Airflow : lance, surveille, relance"]
+        pbi["Rapport Power BI"]
+    end
+    subgraph dbx["Databricks Free Edition, Unity Catalog"]
+        volume[("Volume Parquet")]
+        bronze[("bronze : copie brute")]
+        silver[("silver : propre et masqué")]
+        gold[("gold : modèle en étoile")]
+    end
+    gen --> volume
+    volume -->|Spark| bronze
+    bronze -->|contrôle Soda, puis Spark| silver
+    silver -->|contrôle Soda, puis dbt| gold
+    gold --> pbi
+    airflow -.-> gen
+    airflow -.-> dbx
+```
+
+À chaque pull request, GitHub Actions teste le code et construit gold dans un catalogue séparé.
+
+| Besoin | Outil | Pourquoi |
 |---|---|---|
-| 1 | Socle et génération | Terminé |
-| 2 | Bronze et silver | Terminé |
-| 3 | Gold avec dbt | Terminé |
-| 4 | Qualité et gouvernance | Terminé |
-| 5 | Orchestration | Terminé |
-| 6 | Restitution et CI | À venir |
+| Stockage et calcul | Databricks Free Edition, Delta | MERGE rejouable et droits fins, sans carte bancaire |
+| Transformation finale | dbt | modèles et tests en SQL, versionnés |
+| Qualité | Soda Core | règles lisibles, contrôlées entre les couches |
+| Orchestration | Airflow | ordre, relances et historique des exécutions |
+| Restitution | Power BI Desktop | modèle en fichiers texte, versionné |
+| Intégration continue | GitHub Actions | rien n'entre dans `main` sans test |
 
 ## Démarrer
 
@@ -224,6 +256,49 @@ période proposée est novembre 2026.
 - Cette installation est faite pour un PC, pas pour la production : une seule machine, un seul
   utilisateur, des secrets dans un fichier local.
 
+## Rapport
+
+Le rapport Power BI est dans `report/`, au format projet : le modèle et les mesures sont des fichiers
+texte. [Le guide](docs/report_guide.md) explique comment l'ouvrir et le connecter.
+
+L'adresse du workspace ne doit pas entrer dans Git. Un filtre la retire, à activer une fois par clone,
+**avant** de renseigner les paramètres :
+
+```shell
+git config filter.workspace.clean "sed -E -e 's/dbc-[0-9a-z-]+[.]cloud[.]databricks[.]com/WORKSPACE_HOST/g' -e 's#/sql/1[.]0/warehouses/[0-9a-f]+#WAREHOUSE_PATH#g'"
+git config filter.workspace.smudge cat
+git config filter.workspace.required true
+```
+
+## Intégration continue
+
+Chaque pull request vers `main` lance trois vérifications, toutes obligatoires pour fusionner :
+
+| Vérification | Contenu |
+|---|---|
+| Style et tests Python | ruff et pytest, Spark compris |
+| Tests du DAG | dans la même image Airflow qu'en local |
+| dbt build | reconstruit et teste gold depuis silver, puis rejoue la table de faits |
+
+`dbt build` utilise le compte `mm-ci`, qui lit silver masqué et n'écrit que dans le catalogue
+`mobile_money_ci`. Pour le créer, ou renouveler son secret tous les 90 jours :
+
+```shell
+uv run setup-ci compte/depot --profile mobile-money
+```
+
+Une pull request venant d'une copie du dépôt ne reçoit pas les secrets : `dbt build` y est ignoré, à
+lancer par le propriétaire avant de fusionner.
+
+## Limites
+
+- **Un projet d'apprentissage, pas une production :** Airflow tourne sur un PC et le quota gratuit de
+  Databricks suspend le calcul en cas de dépassement.
+- **Pas de temps réel :** les données arrivent par fichiers quotidiens.
+- **La fraude est générée, pas détectée :** les étiquettes permettraient d'évaluer un futur modèle.
+- **Des droits par compte et des secrets de 90 jours :** Free Edition n'offre ni groupes de compte, ni
+  connexion sans secret depuis GitHub.
+
 ## Développer
 
 ```shell
@@ -242,3 +317,5 @@ Les tests de silver lancent Spark en local et demandent Java 17 ou plus récent.
 mémoire ; la lecture des fichiers et les MERGE se vérifient sur Databricks.
 
 Les choix structurants sont consignés dans [docs/decisions.md](docs/decisions.md).
+
+Code sous [licence MIT](LICENSE).
