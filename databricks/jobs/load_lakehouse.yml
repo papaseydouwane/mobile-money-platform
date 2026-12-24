@@ -3,7 +3,7 @@ resources:
   jobs:
     load_lakehouse:
       name: load_lakehouse
-      description: Charge bronze puis silver pour une période.
+      description: Charge bronze puis silver pour une période, avec un contrôle après chaque couche.
       max_concurrent_runs: 1
       parameters:
         - name: catalog
@@ -23,8 +23,30 @@ resources:
             - task_key: setup
           notebook_task:
             notebook_path: ../notebooks/bronze.py
-        - task_key: silver
+        - task_key: check_bronze
+          # Relancer un contrôle sur les mêmes données donnerait le même résultat.
+          max_retries: 0
+          disable_auto_optimization: true
           depends_on:
             - task_key: bronze
           notebook_task:
+            notebook_path: ../notebooks/check_quality.py
+            base_parameters:
+              layer: bronze
+              run_id: "{{job.run_id}}"
+        - task_key: silver
+          depends_on:
+            - task_key: check_bronze
+          notebook_task:
             notebook_path: ../notebooks/silver.py
+        - task_key: check_silver
+          # Relancer un contrôle sur les mêmes données donnerait le même résultat.
+          max_retries: 0
+          disable_auto_optimization: true
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ../notebooks/check_quality.py
+            base_parameters:
+              layer: silver
+              run_id: "{{job.run_id}}"
