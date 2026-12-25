@@ -1,29 +1,35 @@
 /// Une ligne par version d'agent (SCD de type 2).
 table agents
+	lineageTag: 49cf6aff-6192-4243-b55b-0fc453bd3895
 
 	column agent_key
 		dataType: string
 		isHidden
+		lineageTag: b1a0e29c-31a5-4ce5-b3b2-20cae41fc8ee
 		summarizeBy: none
 		sourceColumn: agent_key
 
 	column agent_id
 		dataType: string
+		lineageTag: e665e566-3abe-4a4c-a827-60aa623bc9f9
 		summarizeBy: none
 		sourceColumn: agent_id
 
 	column region
 		dataType: string
+		lineageTag: be16b296-7f47-49ab-bcd2-e40c744af0d5
 		summarizeBy: none
 		sourceColumn: region
 
 	column tier
 		dataType: string
+		lineageTag: 805e0ec6-ac55-47cd-b367-01991f23c931
 		summarizeBy: none
 		sourceColumn: tier
 
 	column status
 		dataType: string
+		lineageTag: 239dd263-7eac-4623-8fc3-a3f3f262e244
 		summarizeBy: none
 		sourceColumn: status
 
@@ -38,3 +44,4 @@ table agents
 				    Selected = Table.SelectColumns(Rows, {"agent_key", "agent_id", "region", "tier", "status"})
 				in
 				    Selected
+

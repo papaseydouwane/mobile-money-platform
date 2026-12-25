@@ -1,45 +1,55 @@
 /// Un jour par ligne.
 table calendar
+	lineageTag: 0d15f3f6-4a1d-4cdd-b51e-f877df531c6a
 	dataCategory: Time
 
 	column date_day
 		dataType: dateTime
 		isKey
 		formatString: dd/MM/yyyy
+		lineageTag: 6d973741-ed22-4cdf-9a98-427ee13b6003
 		summarizeBy: none
 		sourceColumn: date_day
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column year
 		dataType: int64
+		lineageTag: 1ed653f2-9367-4d1a-9361-5c75e128db7d
 		summarizeBy: none
 		sourceColumn: year
 
 	column month
 		dataType: int64
 		isHidden
+		lineageTag: f441178c-0937-4864-9c9d-2d6ae2df9ade
 		summarizeBy: none
 		sourceColumn: month
 
 	column month_name
 		dataType: string
+		lineageTag: b67cd930-ddcc-47eb-81e0-28b5eff10619
 		summarizeBy: none
-		sortByColumn: month
 		sourceColumn: month_name
+		sortByColumn: month
 
 	column day_of_week
 		dataType: int64
 		isHidden
+		lineageTag: 7f30de0b-67e4-4eed-9d3d-154b9654cad0
 		summarizeBy: none
 		sourceColumn: day_of_week
 
 	column day_name
 		dataType: string
+		lineageTag: 61ee23f9-0fe3-4897-954a-e369e3fd854c
 		summarizeBy: none
-		sortByColumn: day_of_week
 		sourceColumn: day_name
+		sortByColumn: day_of_week
 
 	column is_weekend
 		dataType: boolean
+		lineageTag: 49f7d6f3-7aa4-4aec-9341-c937d7a1b24b
 		summarizeBy: none
 		sourceColumn: is_weekend
 
@@ -54,3 +64,4 @@ table calendar
 				    Selected = Table.SelectColumns(Rows, {"date_day", "year", "month", "month_name", "day_of_week", "day_name", "is_weekend"})
 				in
 				    Selected
+

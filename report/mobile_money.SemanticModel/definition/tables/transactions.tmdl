@@ -1,84 +1,110 @@
 /// Une ligne par opération, réussie ou échouée.
 table transactions
+	lineageTag: ee622532-37d6-430c-a3dd-9a6b5370a587
 
 	/// Toutes les opérations, échecs compris.
 	measure Transactions = COUNTROWS ( transactions )
 		formatString: #,0
+		lineageTag: 733782f0-a727-4836-bdb5-9dd09b2f03ad
 
 	/// Opérations abouties.
 	measure 'Transactions réussies' = CALCULATE ( [Transactions], transactions[status] = "success" )
 		formatString: #,0
+		lineageTag: 30a358c0-f4b8-4ebf-af1a-f7de7559b40e
 
 	/// Opérations non abouties.
 	measure 'Transactions échouées' = CALCULATE ( [Transactions], transactions[status] = "failed" )
 		formatString: #,0
+		lineageTag: 1eabf2ca-51f1-47aa-8448-cbeea9a155ab
 
 	/// Part des opérations échouées.
 	measure 'Taux d''échec' = DIVIDE ( [Transactions échouées], [Transactions] )
 		formatString: 0.00%
+		lineageTag: cf20cbaa-f720-4367-8312-c9a4dd84295c
 
 	/// Opérations réussies seulement.
 	measure 'Montant (FCFA)' = CALCULATE ( SUM ( transactions[amount_xof] ), transactions[status] = "success" )
 		formatString: #,0
+		lineageTag: 0c7dc6c9-c1fb-4385-9647-d565ddf3837d
 
 	/// Opérations réussies seulement.
 	measure 'Frais (FCFA)' = CALCULATE ( SUM ( transactions[fee_xof] ), transactions[status] = "success" )
 		formatString: #,0
+		lineageTag: 33ac04da-0c94-48c0-9dba-1c47597ef8c1
 
 	/// Par opération réussie.
 	measure 'Montant moyen (FCFA)' = DIVIDE ( [Montant (FCFA)], [Transactions réussies] )
 		formatString: #,0
+		lineageTag: af6594bf-4e59-4896-90ea-151abc627a98
 
 	/// Clients à l'origine d'au moins une opération.
 	measure 'Clients actifs' = DISTINCTCOUNT ( transactions[customer_id] )
 		formatString: #,0
+		lineageTag: b7d4a6ac-5b2c-4e0a-a821-e4f8eb0d1488
 
 	/// Agents identifiés ayant traité au moins une opération.
 	measure 'Agents actifs' = CALCULATE ( DISTINCTCOUNT ( agents[agent_id] ), CROSSFILTER ( transactions[agent_key], agents[agent_key], BOTH ), NOT agents[agent_key] IN { "unknown", "not_applicable" } )
 		formatString: #,0
+		lineageTag: 4cd07dbe-fd2e-4974-957a-f1ef00920559
 
 	/// Dépôts et retraits reçus sans agent.
 	measure 'Part d''agents inconnus' = DIVIDE ( CALCULATE ( [Transactions], transactions[agent_key] = "unknown" ), CALCULATE ( [Transactions], transactions[agent_key] <> "not_applicable" ) )
 		formatString: 0.00%
+		lineageTag: a8daa7c6-ebfe-450b-8a5d-d8b1e7c28892
 
 	column transaction_date
 		dataType: dateTime
 		isHidden
 		formatString: dd/MM/yyyy
+		lineageTag: 55a945a9-528c-4b39-b821-3b0b10cabe99
 		summarizeBy: none
 		sourceColumn: transaction_date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column transaction_type
 		dataType: string
+		lineageTag: 2a704dc8-0d89-4fe6-9ef6-b561b88cbff1
 		summarizeBy: none
 		sourceColumn: transaction_type
 
+	/// Libellé français, pour les graphiques.
+	column transaction_type_label = SWITCH ( transactions[transaction_type], "deposit", "Dépôt", "withdrawal", "Retrait", "transfer", "Transfert", "merchant_payment", "Paiement marchand", "Autre" )
+		dataType: string
+		lineageTag: c9747fb1-007d-4afc-8306-34efe46fa05c
+		summarizeBy: none
+
 	column status
 		dataType: string
+		lineageTag: fd79f17e-a104-4237-a96f-cc5b955ce0fe
 		summarizeBy: none
 		sourceColumn: status
 
 	column customer_id
 		dataType: string
 		isHidden
+		lineageTag: bd715570-f9e9-45d8-9007-1ea1255c6d48
 		summarizeBy: none
 		sourceColumn: customer_id
 
 	column agent_key
 		dataType: string
 		isHidden
+		lineageTag: 428d1f75-e229-447d-914f-4735cf5671fc
 		summarizeBy: none
 		sourceColumn: agent_key
 
 	column amount_xof
 		dataType: int64
 		isHidden
+		lineageTag: d62e4ee7-6708-4985-b693-4119ed5738ab
 		summarizeBy: none
 		sourceColumn: amount_xof
 
 	column fee_xof
 		dataType: int64
 		isHidden
+		lineageTag: 018b9118-51cd-4141-a29c-e7d2b1c24b43
 		summarizeBy: none
 		sourceColumn: fee_xof
 
@@ -93,3 +119,4 @@ table transactions
 				    Selected = Table.SelectColumns(Rows, {"transaction_date", "transaction_type", "status", "customer_id", "agent_key", "amount_xof", "fee_xof"})
 				in
 				    Selected
+

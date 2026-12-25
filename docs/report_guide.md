@@ -1,6 +1,7 @@
-# Construire le rapport Power BI
+# Rapport Power BI
 
-Le modèle est prêt : tables, relations et mesures. Il reste à placer les visuels sur trois pages.
+Le rapport compte trois pages. Dans Git, il ne contient aucune donnée : il faut le connecter à
+Databricks pour l'afficher.
 
 ## Ouvrir et connecter
 
@@ -15,31 +16,41 @@ Le modèle est prêt : tables, relations et mesures. Il reste à placer les visu
 
 ## Page « Activité »
 
+Combien d'opérations, pour quel montant, et lesquelles échouent ?
+
 | Visuel | Champs |
 |---|---|
 | 4 cartes | `Transactions`, `Montant (FCFA)`, `Frais (FCFA)`, `Taux d'échec` |
-| Courbe | axe `calendar[date_day]`, valeur `Transactions` |
-| Barres | axe `transactions[transaction_type]`, valeur `Montant (FCFA)` |
-| Segment | `calendar[date_day]`, entre deux dates |
+| Courbe | `Transactions` par `calendar[date_day]` |
+| Barres | `Montant (FCFA)` par `transactions[transaction_type_label]` |
+| Barres | `Taux d'échec` par `transactions[transaction_type_label]` |
+| Segment | `calendar[date_day]`, limité aux jours qui ont des transactions |
 
 ## Page « Régions et agents »
 
+Où se fait l'activité, chez quels agents et avec quels clients ?
+
 | Visuel | Champs |
 |---|---|
-| Barres triées | axe `customers[region]`, valeur `Montant (FCFA)` |
-| Barres | axe `agents[tier]`, valeur `Transactions`, filtre : exclure `Inconnu` et `Sans objet` |
-| 2 cartes | `Agents actifs`, `Part d'agents inconnus` |
-| Barres | axe `customers[age_band]`, valeur `Clients actifs` |
+| 4 cartes | `Agents actifs`, `Part d'agents inconnus`, `Clients actifs`, `Montant moyen (FCFA)` |
+| Barres | `Montant (FCFA)` par `customers[region]` |
+| Barres | `Transactions` par `agents[tier]`, sans `Inconnu` ni `Sans objet` |
+| Colonnes | `Clients actifs` par `customers[age_band]` |
+| Segment | `calendar[date_day]` |
 
 La région est la **dernière** région connue du client, pas celle du jour de l'opération.
 
 ## Page « Qualité des données »
 
+Peut-on se fier aux chiffres des deux autres pages ?
+
 | Visuel | Champs |
 |---|---|
-| 3 cartes | `Contrôles exécutés`, `Taux de réussite des contrôles`, `Dernier contrôle (UTC)` |
-| Barres empilées | axe `quality_checks[layer]`, légende `outcome`, valeur `Contrôles exécutés` |
-| Tableau | `checked_at`, `layer`, `check_name`, `outcome`, `measured_value` |
+| 4 cartes | `Contrôles exécutés`, `Contrôles à examiner`, `Taux de réussite des contrôles`, `Dernier contrôle (UTC)` |
+| Barres empilées | `Contrôles réussis` et `Contrôles à examiner` par `quality_checks[layer]` |
+| Tableau | couche, contrôle, nombre d'exécutions, nombre à examiner, dernier contrôle |
+
+Les couches suivent l'ordre de la chaîne (bronze, silver, gold) grâce à la colonne `layer_rank`.
 
 ## Vérifier
 
